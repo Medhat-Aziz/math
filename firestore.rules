@@ -1,0 +1,163 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation helper for StudentProfile
+    function isValidStudentProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 100000 &&
+             data.totalExercisesCompleted is int && data.totalExercisesCompleted >= 0 && data.totalExercisesCompleted <= 1000000 &&
+             data.totalCorrectAnswers is int && data.totalCorrectAnswers >= 0 && data.totalCorrectAnswers <= 1000000 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 100000 &&
+             data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 100000 &&
+             data.voiceReadAloudEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Validation helper for ChapterProgress
+    function isValidChapterProgress(data, userId, chapterId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.chapterId is string &&
+             data.chapterId == chapterId &&
+             data.chapterNumber is int && data.chapterNumber >= 1 && data.chapterNumber <= 9 &&
+             data.starsEarned is int && data.starsEarned >= 0 && data.starsEarned <= 3 &&
+             data.lessonsCompleted is int && data.lessonsCompleted >= 0 && data.lessonsCompleted <= 50 &&
+             data.totalLessons is int && data.totalLessons >= 1 && data.totalLessons <= 50 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100000 &&
+             data.attemptCount is int && data.attemptCount >= 0 && data.attemptCount <= 100000 &&
+             data.bestScorePercent is int && data.bestScorePercent >= 0 && data.bestScorePercent <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Validation helper for ExerciseAttempt
+    function isValidExerciseAttempt(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.chapterId is string && data.chapterId.size() >= 1 && data.chapterId.size() <= 20 &&
+             data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 20 &&
+             data.exerciseType is string && data.exerciseType.size() >= 1 && data.exerciseType.size() <= 40 &&
+             data.promptText is string && data.promptText.size() >= 1 && data.promptText.size() <= 200 &&
+             data.correct is bool &&
+             data.usedVoiceHelp is bool &&
+             data.starsAwarded is int && data.starsAwarded >= 0 && data.starsAwarded <= 3 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'totalStars', 'totalExercisesCompleted',
+                         'totalCorrectAnswers', 'currentStreak', 'bestStreak',
+                         'voiceReadAloudEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'totalStars', 'totalExercisesCompleted',
+                         'totalCorrectAnswers', 'currentStreak', 'bestStreak',
+                         'voiceReadAloudEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStudentProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidStudentProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'totalStars', 'totalExercisesCompleted',
+                         'totalCorrectAnswers', 'currentStreak', 'bestStreak',
+                         'voiceReadAloudEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /chapter_progress/{chapterId} {
+        allow get: if isOwner(userId) && isValidId(chapterId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(chapterId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'chapterId', 'chapterNumber', 'starsEarned',
+                           'lessonsCompleted', 'totalLessons', 'correctCount',
+                           'attemptCount', 'bestScorePercent', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'chapterId', 'chapterNumber', 'starsEarned',
+                           'lessonsCompleted', 'totalLessons', 'correctCount',
+                           'attemptCount', 'bestScorePercent', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidChapterProgress(incoming(), userId, chapterId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(chapterId) &&
+                         isValidChapterProgress(incoming(), userId, chapterId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().chapterId == existing().chapterId &&
+                         incoming().chapterNumber == existing().chapterNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'starsEarned', 'lessonsCompleted', 'totalLessons',
+                           'correctCount', 'attemptCount', 'bestScorePercent', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(chapterId);
+      }
+
+      match /exercise_attempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'chapterId', 'lessonId', 'exerciseType',
+                           'promptText', 'correct', 'usedVoiceHelp', 'starsAwarded', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'chapterId', 'lessonId', 'exerciseType',
+                           'promptText', 'correct', 'usedVoiceHelp', 'starsAwarded', 'createdAt'
+                         ]) &&
+                         isValidExerciseAttempt(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+    }
+  }
+}

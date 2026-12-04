@@ -1,0 +1,6 @@
+{
+  "name": "Maths 1re",
+  "description": "Application interactive de mathématiques en français pour la 1ère primaire avec exercices visuels, suivi de progression et aide vocale.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

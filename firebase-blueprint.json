@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Profile and cumulative visual tracking metrics for a Grade 1 French math student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name."
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Cumulative stars earned across all chapters."
+        },
+        "totalExercisesCompleted": {
+          "type": "integer",
+          "description": "Total completed interactive exercises."
+        },
+        "totalCorrectAnswers": {
+          "type": "integer",
+          "description": "Total exercises answered correctly."
+        },
+        "currentStreak": {
+          "type": "integer",
+          "description": "Current consecutive correct answers streak."
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "Highest consecutive correct answers streak."
+        },
+        "voiceReadAloudEnabled": {
+          "type": "boolean",
+          "description": "Whether automatic French TTS reading is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "totalStars",
+        "totalExercisesCompleted",
+        "totalCorrectAnswers",
+        "currentStreak",
+        "bestStreak",
+        "voiceReadAloudEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChapterProgress": {
+      "title": "ChapterProgress",
+      "description": "Per-chapter progress and mastery tracking for Chapters 1 through 9.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "chapterId": {
+          "type": "string",
+          "description": "Identifier such as ch_1 through ch_9."
+        },
+        "chapterNumber": {
+          "type": "integer",
+          "description": "Chapter number from 1 to 9."
+        },
+        "starsEarned": {
+          "type": "integer",
+          "description": "Stars earned in this chapter (0 to 3)."
+        },
+        "lessonsCompleted": {
+          "type": "integer",
+          "description": "Number of lessons completed in this chapter."
+        },
+        "totalLessons": {
+          "type": "integer",
+          "description": "Total lessons in this chapter."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correct exercises in this chapter."
+        },
+        "attemptCount": {
+          "type": "integer",
+          "description": "Total exercises attempted in this chapter."
+        },
+        "bestScorePercent": {
+          "type": "integer",
+          "description": "Best session score percentage (0 to 100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "chapterId",
+        "chapterNumber",
+        "starsEarned",
+        "lessonsCompleted",
+        "totalLessons",
+        "correctCount",
+        "attemptCount",
+        "bestScorePercent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExerciseAttempt": {
+      "title": "ExerciseAttempt",
+      "description": "Individual completed exercise record for visual tracking analytics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "chapterId": {
+          "type": "string",
+          "description": "Chapter identifier (ch_1 to ch_9)."
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Lesson identifier (e.g., 1-1, 3-2)."
+        },
+        "exerciseType": {
+          "type": "string",
+          "description": "Category of the interactive exercise."
+        },
+        "promptText": {
+          "type": "string",
+          "description": "Short French prompt summary."
+        },
+        "correct": {
+          "type": "boolean",
+          "description": "Whether the student solved the exercise correctly."
+        },
+        "usedVoiceHelp": {
+          "type": "boolean",
+          "description": "Whether voice assistance was used."
+        },
+        "starsAwarded": {
+          "type": "integer",
+          "description": "Stars earned from this attempt (0 to 3)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of attempt."
+        }
+      },
+      "required": [
+        "userId",
+        "chapterId",
+        "lessonId",
+        "exerciseType",
+        "promptText",
+        "correct",
+        "usedVoiceHelp",
+        "starsAwarded",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StudentProfile"
+      },
+      "description": "Student profile and overall visual tracking summary."
+    },
+    "/users/{userId}/chapter_progress/{chapterId}": {
+      "schema": {
+        "$ref": "#/entities/ChapterProgress"
+      },
+      "description": "Mastery and star progress per textbook chapter."
+    },
+    "/users/{userId}/exercise_attempts/{attemptId}": {
+      "schema": {
+        "$ref": "#/entities/ExerciseAttempt"
+      },
+      "description": "Recent exercise attempt history for visual charts."
+    }
+  }
+}
